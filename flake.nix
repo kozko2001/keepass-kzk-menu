@@ -36,8 +36,12 @@
         version = "0.1.0";
         src = ./.;
         cargoLock.lockFile = ./Cargo.lock;
-        nativeBuildInputs = [ pkgs.pkg-config ];
+        nativeBuildInputs = [ pkgs.pkg-config pkgs.makeWrapper ];
         buildInputs = [ pkgs.wayland ];
+        postInstall = ''
+          wrapProgram $out/bin/keepass-kzk-menu \
+            --prefix PATH : ${pkgs.lib.makeBinPath [ pkgs.fuzzel ]}
+        '';
       };
     };
 }

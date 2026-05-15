@@ -6,7 +6,6 @@ the clipboard. Recently used entries appear at the top.
 
 ## Dependencies
 
-- **[fuzzel](https://codeberg.org/dnkl/fuzzel)** — Wayland application launcher used as the UI
 - A `.kdbx` KeePass database (created with KeePassXC or compatible)
 - A Wayland compositor (niri, sway, etc.)
 
@@ -95,4 +94,4 @@ home.packages = [
 ];
 ```
 
-`fuzzel` must also be installed — it is not bundled with this package.
+`fuzzel` is bundled as a dependency — no separate install needed.
