@@ -1,0 +1,13 @@
+[package]
+name = "keepass-kzk-menu"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "keepass-kzk-menu"
+path = "src/main.rs"
+
+[dependencies]
+keepass         = "0.6"
+wl-clipboard-rs = "0.9"
+totp-rs         = { version = "5", features = ["otpauth"] }
