@@ -67,3 +67,32 @@ bindings {
     Mod+P { spawn "keepass-kzk-menu"; }
 }
 ```
+
+## NixOS Integration
+
+Add the flake as an input in your NixOS config's `flake.nix`:
+
+```nix
+inputs = {
+  keepass-kzk-menu = {
+    url = "github:kozko2001/keepass-kzk-menu";
+    inputs.nixpkgs.follows = "nixpkgs";
+  };
+};
+```
+
+Then add the package to your system or home-manager config:
+
+```nix
+# system-wide (configuration.nix / a module)
+environment.systemPackages = [
+  inputs.keepass-kzk-menu.packages.${pkgs.system}.default
+];
+
+# or via home-manager
+home.packages = [
+  inputs.keepass-kzk-menu.packages.${pkgs.system}.default
+];
+```
+
+`fuzzel` must also be installed — it is not bundled with this package.
