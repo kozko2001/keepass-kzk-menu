@@ -98,7 +98,7 @@ fn run_client_mode() -> Result<(), Box<dyn std::error::Error>> {
         "username" => entry.username.clone(),
         "totp" => {
             let uri = entry.totp_uri.as_ref().ok_or("No TOTP configured for this entry")?;
-            totp::generate(uri)?
+            totp::generate(uri, config.unsecure_totp)?
         }
         _ => return Err(format!("Unknown action: {}", action).into()),
     };

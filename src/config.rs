@@ -9,6 +9,7 @@ pub struct Config {
     pub daemon_timeout: i64,
     pub type_to_window: bool,
     pub copy_to_clipboard: bool,
+    pub unsecure_totp: bool,
 }
 
 impl Config {
@@ -20,6 +21,7 @@ impl Config {
             daemon_timeout: 300,
             type_to_window: false,
             copy_to_clipboard: true,
+            unsecure_totp: false,
         };
 
         let config_file = config_dir().join("config");
@@ -57,6 +59,9 @@ impl Config {
                         }
                         "copy_to_clipboard" => {
                             config.copy_to_clipboard = matches!(value.trim(), "true" | "1" | "yes");
+                        }
+                        "unsecure_totp" => {
+                            config.unsecure_totp = matches!(value.trim(), "true" | "1" | "yes");
                         }
                         _ => {}
                     }

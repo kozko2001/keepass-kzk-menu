@@ -52,6 +52,7 @@ max_last_used     = 10
 daemon_timeout    = 300
 copy_to_clipboard = true
 type_to_window    = false
+unsecure_totp     = false
 ```
 
 | Key | Default | Description |
@@ -80,7 +81,8 @@ Run `keepass-kzk-menu` (bind it to a key in your niri config for quick access).
 ### TOTP
 
 TOTP is supported for entries that store the secret as an `otpauth://` URI in
-the `otp` field (the default format used by KeePassXC).
+the `otp` field (the default format used by KeePassXC). If your entry uses a
+secret shorter than 128 bits, set `unsecure_totp = true`.
 
 ### niri key binding
 
