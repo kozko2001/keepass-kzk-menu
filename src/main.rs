@@ -1,41 +1,92 @@
 mod clipboard;
 mod config;
+mod daemon;
 mod db;
 mod fuzzel;
 mod state;
 mod totp;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let args: Vec<String> = std::env::args().collect();
+
+    if args.iter().any(|a| a == "--daemon") {
+        return run_daemon_mode();
+    }
+
+    if args.iter().any(|a| a == "--lock") {
+        daemon::lock().map_err(|_| "Daemon is not running")?;
+        eprintln!("Database locked.");
+        return Ok(());
+    }
+
+    run_client_mode()
+}
+
+fn run_daemon_mode() -> Result<(), Box<dyn std::error::Error>> {
+    use std::io::Write;
+
     let config = config::Config::load()?;
-
-    // 1. Master password
     let password = fuzzel::prompt_password()?;
-
-    // 2. Unlock database
     let entries = db::open(&config.database_path, &password)?;
 
-    // Zero out password bytes
     let mut password_bytes = password.into_bytes();
     password_bytes.fill(0);
     drop(password_bytes);
+
+    let wire_entries: Vec<daemon::WireEntry> = entries
+        .into_iter()
+        .map(|e| daemon::WireEntry {
+            uuid: e.uuid,
+            title: e.title,
+            username: e.username,
+            password: e.password,
+            totp_uri: e.totp_uri,
+        })
+        .collect();
+
+    let listener = daemon::bind()?;
+
+    // Signal readiness to the spawning client process
+    writeln!(std::io::stdout(), "OK")?;
+    std::io::stdout().flush()?;
+
+    daemon::serve(listener, wire_entries, config.daemon_timeout)
+}
+
+fn run_client_mode() -> Result<(), Box<dyn std::error::Error>> {
+    let config = config::Config::load()?;
+
+    let wire_entries = match daemon::get_entries() {
+        Ok(e) => e,
+        Err(_) => {
+            daemon::spawn_and_wait()?;
+            daemon::get_entries()?
+        }
+    };
+
+    let entries: Vec<db::Entry> = wire_entries
+        .into_iter()
+        .map(|e| db::Entry {
+            uuid: e.uuid,
+            title: e.title,
+            username: e.username,
+            password: e.password,
+            totp_uri: e.totp_uri,
+        })
+        .collect();
 
     if entries.is_empty() {
         return Err("No entries found in database".into());
     }
 
-    // 3. Load last-used state
     let mut app_state = state::State::load(&config)?;
-
-    // 4. Build flat item list (last-used starred + rest alphabetical)
     let items = build_items(&entries, &app_state);
 
-    // 5. Show entry picker
     let selection = match fuzzel::pick(&items, "KeePass> ")? {
         Some(s) => s,
         None => return Ok(()),
     };
 
-    // 6. Resolve title and action from selected line
     let (title, action) = parse_selection(&selection);
     let entry = entries
         .iter()
@@ -52,10 +103,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         _ => return Err(format!("Unknown action: {}", action).into()),
     };
 
-    // 7. Copy to clipboard; blocks for timeout_secs then clears
     clipboard::copy(&value, config.clipboard_timeout)?;
 
-    // 8. Update last-used
     app_state.record_use(&entry.uuid, &entry.title, config.max_last_used);
     app_state.save()?;
 
