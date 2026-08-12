@@ -7,6 +7,8 @@ pub struct Config {
     pub clipboard_timeout: u64,
     pub max_last_used: usize,
     pub daemon_timeout: i64,
+    pub type_to_window: bool,
+    pub copy_to_clipboard: bool,
 }
 
 impl Config {
@@ -16,6 +18,8 @@ impl Config {
             clipboard_timeout: 30,
             max_last_used: 10,
             daemon_timeout: 300,
+            type_to_window: false,
+            copy_to_clipboard: true,
         };
 
         let config_file = config_dir().join("config");
@@ -47,6 +51,12 @@ impl Config {
                             if let Ok(n) = value.trim().parse() {
                                 config.daemon_timeout = n;
                             }
+                        }
+                        "type_to_window" => {
+                            config.type_to_window = matches!(value.trim(), "true" | "1" | "yes");
+                        }
+                        "copy_to_clipboard" => {
+                            config.copy_to_clipboard = matches!(value.trim(), "true" | "1" | "yes");
                         }
                         _ => {}
                     }

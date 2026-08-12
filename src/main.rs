@@ -103,7 +103,12 @@ fn run_client_mode() -> Result<(), Box<dyn std::error::Error>> {
         _ => return Err(format!("Unknown action: {}", action).into()),
     };
 
-    clipboard::copy(&value, config.clipboard_timeout)?;
+    if config.type_to_window {
+        clipboard::type_to_window(&value)?;
+    }
+    if config.copy_to_clipboard {
+        clipboard::copy(&value, config.clipboard_timeout)?;
+    }
 
     app_state.record_use(&entry.uuid, &entry.title, config.max_last_used);
     app_state.save()?;

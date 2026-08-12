@@ -50,6 +50,8 @@ database_path     = /home/you/passwords.kdbx
 clipboard_timeout = 30
 max_last_used     = 10
 daemon_timeout    = 300
+copy_to_clipboard = true
+type_to_window    = false
 ```
 
 | Key | Default | Description |
@@ -58,6 +60,9 @@ daemon_timeout    = 300
 | `clipboard_timeout` | `30` | Seconds before the clipboard is cleared. Set to `0` to disable. |
 | `max_last_used` | `10` | How many recently used entries to pin at the top of the list. |
 | `daemon_timeout` | `300` | Seconds of inactivity before the daemon auto-locks. Set to `-1` to disable. |
+| `copy_to_clipboard` | `true` | Copy the selected value to the clipboard. |
+| `type_to_window` | `false` | Type the selected value into the currently focused Wayland window via `wtype`. Both options can be enabled simultaneously. Requires `wtype` on `PATH`. |
+| `unsecure_totp` | `false` | Allow TOTP secrets shorter than 128 bits (needed for some KeePassXC entries). |
 
 ## Usage
 
@@ -68,7 +73,8 @@ Run `keepass-kzk-menu` (bind it to a key in your niri config for quick access).
 2. A fuzzel window lists all entries — recently used ones are starred at the
    top. Entries with a username show a `[USER]` line; entries with TOTP show a
    `[TOTP]` line.
-3. Select a line and the value is copied to your clipboard.
+3. Select a line and the value is copied to the clipboard and/or typed into the
+   focused window depending on your config.
 4. The clipboard clears automatically after `clipboard_timeout` seconds.
 
 ### TOTP
