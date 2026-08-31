@@ -62,9 +62,8 @@ pub fn serve(
             Ok(stream) => {
                 last_activity.store(now_secs(), Ordering::Relaxed);
                 let entries = entries.clone();
-                let la = last_activity.clone();
                 thread::spawn(move || {
-                    let _ = handle_client(stream, &entries, &la);
+                    let _ = handle_client(stream, &entries);
                 });
             }
             Err(_) => break,
@@ -74,11 +73,7 @@ pub fn serve(
     Ok(())
 }
 
-fn handle_client(
-    stream: UnixStream,
-    entries: &[WireEntry],
-    last_activity: &AtomicU64,
-) -> std::io::Result<()> {
+fn handle_client(stream: UnixStream, entries: &[WireEntry]) -> std::io::Result<()> {
     let mut reader = BufReader::new(&stream);
     let mut writer = &stream;
     let mut cmd = String::new();
@@ -91,9 +86,10 @@ fn handle_client(
             writeln!(writer, "{}", json)?;
         }
         "LOCK" => {
-            // Force watchdog to fire on its next tick
-            last_activity.store(0, Ordering::Relaxed);
             writeln!(writer, "OK")?;
+            writer.flush()?;
+            let _ = fs::remove_file(socket_path());
+            std::process::exit(0);
         }
         _ => {}
     }
@@ -115,6 +111,12 @@ pub fn get_entries() -> Result<Vec<WireEntry>, Box<dyn std::error::Error>> {
 pub fn lock() -> Result<(), Box<dyn std::error::Error>> {
     let mut stream = UnixStream::connect(socket_path())?;
     writeln!(stream, "LOCK")?;
+    let mut reader = BufReader::new(&stream);
+    let mut response = String::new();
+    reader.read_line(&mut response)?;
+    if response.trim() != "OK" {
+        return Err("Daemon did not acknowledge lock request".into());
+    }
     Ok(())
 }
 
