@@ -93,6 +93,12 @@ fn run_client_mode() -> Result<(), Box<dyn std::error::Error>> {
         .find(|e| e.title == title)
         .ok_or_else(|| format!("Entry '{}' not found", title))?;
 
+    if action == "unstar" {
+        app_state.forget_use(&entry.uuid);
+        app_state.save()?;
+        return Ok(());
+    }
+
     let value = match action.as_str() {
         "password" => entry.password.clone(),
         "username" => entry.username.clone(),
@@ -124,6 +130,7 @@ fn build_items(entries: &[db::Entry], state: &state::State) -> Vec<String> {
     for used in &state.last_used {
         if let Some(entry) = entries.iter().find(|e| e.uuid == used.uuid) {
             push_entry(&mut items, entry, "★ ");
+            items.push(format!("★ [UNSTAR] {}", entry.title));
         }
     }
 
@@ -159,6 +166,9 @@ fn parse_selection(selection: &str) -> (String, String) {
     }
     if let Some(title) = s.strip_prefix("[TOTP] ") {
         return (title.to_string(), "totp".to_string());
+    }
+    if let Some(title) = s.strip_prefix("[UNSTAR] ") {
+        return (title.to_string(), "unstar".to_string());
     }
     (s.to_string(), "password".to_string())
 }

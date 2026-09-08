@@ -42,6 +42,10 @@ impl State {
         self.last_used.truncate(max);
     }
 
+    pub fn forget_use(&mut self, uuid: &str) {
+        self.last_used.retain(|u| u.uuid != uuid);
+    }
+
     pub fn save(&self) -> Result<(), Box<dyn std::error::Error>> {
         let dir = config::data_dir();
         fs::create_dir_all(&dir)?;
