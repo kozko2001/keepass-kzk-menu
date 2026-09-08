@@ -82,8 +82,13 @@ fn run_client_mode() -> Result<(), Box<dyn std::error::Error>> {
     let mut app_state = state::State::load(&config)?;
     let items = build_items(&entries, &app_state);
 
-    let selection = match fuzzel::pick(&items, "KeePass> ")? {
-        Some(s) => s,
+    let (selection, unstar_requested) = match fuzzel::pick(&items, "KeePass> ")? {
+        Some(fuzzel::Pick::Selected(s)) => (s, false),
+        Some(fuzzel::Pick::Custom {
+            number: 1,
+            selection,
+        }) => (selection, true),
+        Some(fuzzel::Pick::Custom { .. }) => return Ok(()),
         None => return Ok(()),
     };
 
@@ -93,7 +98,7 @@ fn run_client_mode() -> Result<(), Box<dyn std::error::Error>> {
         .find(|e| e.title == title)
         .ok_or_else(|| format!("Entry '{}' not found", title))?;
 
-    if action == "unstar" {
+    if unstar_requested {
         app_state.forget_use(&entry.uuid);
         app_state.save()?;
         return Ok(());
@@ -103,7 +108,10 @@ fn run_client_mode() -> Result<(), Box<dyn std::error::Error>> {
         "password" => entry.password.clone(),
         "username" => entry.username.clone(),
         "totp" => {
-            let uri = entry.totp_uri.as_ref().ok_or("No TOTP configured for this entry")?;
+            let uri = entry
+                .totp_uri
+                .as_ref()
+                .ok_or("No TOTP configured for this entry")?;
             totp::generate(uri, config.unsecure_totp)?
         }
         _ => return Err(format!("Unknown action: {}", action).into()),
@@ -123,14 +131,12 @@ fn run_client_mode() -> Result<(), Box<dyn std::error::Error>> {
 }
 
 fn build_items(entries: &[db::Entry], state: &state::State) -> Vec<String> {
-    let last_used_uuids: Vec<&str> =
-        state.last_used.iter().map(|u| u.uuid.as_str()).collect();
+    let last_used_uuids: Vec<&str> = state.last_used.iter().map(|u| u.uuid.as_str()).collect();
     let mut items = Vec::new();
 
     for used in &state.last_used {
         if let Some(entry) = entries.iter().find(|e| e.uuid == used.uuid) {
             push_entry(&mut items, entry, "★ ");
-            items.push(format!("★ [UNSTAR] {}", entry.title));
         }
     }
 
@@ -166,9 +172,6 @@ fn parse_selection(selection: &str) -> (String, String) {
     }
     if let Some(title) = s.strip_prefix("[TOTP] ") {
         return (title.to_string(), "totp".to_string());
-    }
-    if let Some(title) = s.strip_prefix("[UNSTAR] ") {
-        return (title.to_string(), "unstar".to_string());
     }
     (s.to_string(), "password".to_string())
 }

@@ -73,11 +73,19 @@ Run `keepass-kzk-menu` (bind it to a key in your niri config for quick access).
    calls skip this step (daemon is already running).
 2. A fuzzel window lists all entries — recently used ones are starred at the
   top. Entries with a username show a `[USER]` line; entries with TOTP show a
-  `[TOTP]` line. Select `[UNSTAR]` for a starred entry to remove it from the
-  recent list.
+  `[TOTP]` line. Use fuzzel's `custom-1` action on a selected starred entry to
+  remove it from the recent list.
 3. Select a line and the value is copied to the clipboard and/or typed into the
    focused window depending on your config.
 4. The clipboard clears automatically after `clipboard_timeout` seconds.
+
+To bind fuzzel's `custom-1` action to `Control+u`, add this to
+`~/.config/fuzzel/fuzzel.ini`:
+
+```ini
+[key-bindings]
+custom-1=Control+u
+```
 
 ### TOTP
 
