@@ -72,9 +72,10 @@ Run `keepass-kzk-menu` (bind it to a key in your niri config for quick access).
 1. On the first call a fuzzel prompt asks for your master password; subsequent
    calls skip this step (daemon is already running).
 2. A fuzzel window lists all entries — recently used ones are starred at the
-  top. Entries with a username show a `[USER]` line; entries with TOTP show a
-  `[TOTP]` line. Use fuzzel's `custom-1` action on a selected starred entry to
-  remove it from the recent list.
+  top. Each entry shows its available actions in `[USER]`, `[PASS]`, `[TOTP]`
+  order; `[USER]` appears only when a username exists, and `[TOTP]` appears
+  only when configured. Use fuzzel's `custom-1` action on a selected starred
+  entry to remove it from the recent list.
 3. Select a line and the value is copied to the clipboard and/or typed into the
    focused window depending on your config.
 4. The clipboard clears automatically after `clipboard_timeout` seconds.

@@ -153,10 +153,10 @@ fn build_items(entries: &[db::Entry], state: &state::State) -> Vec<String> {
 }
 
 fn push_entry(items: &mut Vec<String>, entry: &db::Entry, prefix: &str) {
-    items.push(format!("{}[PASS] {}", prefix, entry.title));
     if !entry.username.is_empty() {
         items.push(format!("{}[USER] {}", prefix, entry.title));
     }
+    items.push(format!("{}[PASS] {}", prefix, entry.title));
     if entry.totp_uri.is_some() {
         items.push(format!("{}[TOTP] {}", prefix, entry.title));
     }

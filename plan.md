@@ -9,11 +9,10 @@ launch binary
     → fuzzel --password prompt     (master password, input hidden)
     → unlock KeePass DB
     → fuzzel flat entry list       (last-used at top, rest alphabetical)
-        "★ GitHub — password"
-        "★ GitHub — username"
-        "  Email — password"
-        "  Email — username"
-        "  Email — totp"
+        "★ [USER] GitHub"
+        "★ [PASS] GitHub"
+        "  [PASS] Email"
+        "  [TOTP] Email"
         ...
     → wl-clipboard-rs copies selected value to clipboard
     → forked child serves + clears clipboard after 30s
@@ -55,12 +54,13 @@ struct Entry {
 
 ### Flat list items
 
-Each `Entry` expands to 2–3 display lines sent to fuzzel:
+Each `Entry` expands to 1–3 display lines sent to fuzzel, in `[USER]`,
+`[PASS]`, `[TOTP]` order:
 
 ```
-{prefix}{title} — password
-{prefix}{title} — username
-{prefix}{title} — totp       ← only if entry has a TOTP URI
+{prefix}[USER] {title}       ← only if entry has a username
+{prefix}[PASS] {title}
+{prefix}[TOTP] {title}       ← only if entry has a TOTP URI
 ```
 
 `prefix` is `★ ` for last-used entries, `  ` otherwise.
@@ -106,7 +106,7 @@ stdin: empty. stdout: the typed password.
 fuzzel --dmenu --prompt "KeePass> "
 ```
 stdin: all flat lines (last-used first, then alphabetical).
-stdout: the selected line e.g. `★ GitHub — password`.
+stdout: the selected line e.g. `★ [PASS] GitHub`.
 
 ## Clipboard
 
