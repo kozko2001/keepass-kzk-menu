@@ -74,7 +74,10 @@ Run `keepass-kzk-menu` (bind it to a key in your niri config for quick access).
 2. A fuzzel window lists all entries — recently used ones are starred at the
   top. Each entry shows its available actions in `[USER]`, `[PASS]`, `[TOTP]`
   order; `[USER]` appears only when a username exists, and `[TOTP]` appears
-  only when configured. Use fuzzel's `custom-1` action on a selected starred
+  only when configured. Each row includes the title followed by the login
+  (for example, `[PASS] site.example alice`), so accounts for the same site
+  can be distinguished. Entries without a login show only the title.
+  Use fuzzel's `custom-1` action on a selected starred
   entry to remove it from the recent list.
 3. Select a line and the value is copied to the clipboard and/or typed into the
    focused window depending on your config.

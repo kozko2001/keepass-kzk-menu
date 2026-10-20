@@ -9,8 +9,8 @@ launch binary
     → fuzzel --password prompt     (master password, input hidden)
     → unlock KeePass DB
     → fuzzel flat entry list       (last-used at top, rest alphabetical)
-        "★ [USER] GitHub"
-        "★ [PASS] GitHub"
+        "★ [USER] GitHub alice"
+        "★ [PASS] GitHub alice"
         "  [PASS] Email"
         "  [TOTP] Email"
         ...
@@ -58,16 +58,17 @@ Each `Entry` expands to 1–3 display lines sent to fuzzel, in `[USER]`,
 `[PASS]`, `[TOTP]` order:
 
 ```
-{prefix}[USER] {title}       ← only if entry has a username
-{prefix}[PASS] {title}
-{prefix}[TOTP] {title}       ← only if entry has a TOTP URI
+{prefix}[USER] {title} {username}       ← only if entry has a username
+{prefix}[PASS] {title} {username}
+{prefix}[TOTP] {title} {username}       ← only if entry has a TOTP URI
 ```
 
 `prefix` is `★ ` for last-used entries, `  ` otherwise.
+If the username is empty, omit it and its preceding space.
 
 After fuzzel returns the selected line, parse it back:
-- strip prefix → split on ` — ` → `(title, action)`
-- look up entry by title, resolve the value for `action`
+- strip the star/spacing prefix and action label to get `(display label, action)`
+- match the full title-and-username display label, resolve the value for `action`
 
 ## Config (`~/.config/keepass-kzk-menu/config`)
 
@@ -106,7 +107,7 @@ stdin: empty. stdout: the typed password.
 fuzzel --dmenu --prompt "KeePass> "
 ```
 stdin: all flat lines (last-used first, then alphabetical).
-stdout: the selected line e.g. `★ [PASS] GitHub`.
+stdout: the selected line e.g. `★ [PASS] GitHub alice`.
 
 ## Clipboard
 

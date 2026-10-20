@@ -92,11 +92,11 @@ fn run_client_mode() -> Result<(), Box<dyn std::error::Error>> {
         None => return Ok(()),
     };
 
-    let (title, action) = parse_selection(&selection);
+    let (label, action) = parse_selection(&selection);
     let entry = entries
         .iter()
-        .find(|e| e.title == title)
-        .ok_or_else(|| format!("Entry '{}' not found", title))?;
+        .find(|e| entry_label(e) == label)
+        .ok_or_else(|| format!("Entry '{}' not found", label))?;
 
     if unstar_requested {
         app_state.forget_use(&entry.uuid);
@@ -152,13 +152,22 @@ fn build_items(entries: &[db::Entry], state: &state::State) -> Vec<String> {
     items
 }
 
-fn push_entry(items: &mut Vec<String>, entry: &db::Entry, prefix: &str) {
-    if !entry.username.is_empty() {
-        items.push(format!("{}[USER] {}", prefix, entry.title));
+fn entry_label(entry: &db::Entry) -> String {
+    if entry.username.is_empty() {
+        entry.title.clone()
+    } else {
+        format!("{} {}", entry.title, entry.username)
     }
-    items.push(format!("{}[PASS] {}", prefix, entry.title));
+}
+
+fn push_entry(items: &mut Vec<String>, entry: &db::Entry, prefix: &str) {
+    let label = entry_label(entry);
+    if !entry.username.is_empty() {
+        items.push(format!("{}[USER] {}", prefix, label));
+    }
+    items.push(format!("{}[PASS] {}", prefix, label));
     if entry.totp_uri.is_some() {
-        items.push(format!("{}[TOTP] {}", prefix, entry.title));
+        items.push(format!("{}[TOTP] {}", prefix, label));
     }
 }
 
@@ -174,4 +183,86 @@ fn parse_selection(selection: &str) -> (String, String) {
         return (title.to_string(), "totp".to_string());
     }
     (s.to_string(), "password".to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn entry(uuid: &str, username: &str, has_totp: bool) -> db::Entry {
+        db::Entry {
+            uuid: uuid.to_string(),
+            title: "site.example".to_string(),
+            username: username.to_string(),
+            password: format!("password-{}", uuid),
+            totp_uri: has_totp.then(|| "otpauth://totp/site.example?secret=TEST".to_string()),
+        }
+    }
+
+    #[test]
+    fn displays_login_on_all_actions() {
+        let mut items = Vec::new();
+        push_entry(&mut items, &entry("1", "alice", true), "  ");
+        assert_eq!(
+            items,
+            [
+                "  [USER] site.example alice",
+                "  [PASS] site.example alice",
+                "  [TOTP] site.example alice",
+            ]
+        );
+    }
+
+    #[test]
+    fn omits_missing_username_and_totp_without_extra_spacing() {
+        let mut items = Vec::new();
+        push_entry(&mut items, &entry("1", "", false), "  ");
+        assert_eq!(items, ["  [PASS] site.example"]);
+
+        items.clear();
+        push_entry(&mut items, &entry("1", "", true), "  ");
+        assert_eq!(items, ["  [PASS] site.example", "  [TOTP] site.example"]);
+
+        items.clear();
+        push_entry(&mut items, &entry("1", "alice", false), "  ");
+        assert_eq!(
+            items,
+            ["  [USER] site.example alice", "  [PASS] site.example alice"]
+        );
+    }
+
+    #[test]
+    fn resolves_each_action_for_matching_title_and_login() {
+        let entries = [entry("1", "alice", true), entry("2", "bob smith", true)];
+        for prefix in ["  ", "★ "] {
+            let mut items = Vec::new();
+            push_entry(&mut items, &entries[1], prefix);
+            for (item, expected_action) in items.iter().zip(["username", "password", "totp"]) {
+                let (label, action) = parse_selection(item);
+                let selected = entries.iter().find(|e| entry_label(e) == label).unwrap();
+                assert_eq!(selected.uuid, "2");
+                assert_eq!(action, expected_action);
+            }
+        }
+    }
+
+    #[test]
+    fn preserves_recent_order_and_prefixes() {
+        let entries = [entry("1", "alice", false), entry("2", "bob", false)];
+        let state = state::State {
+            last_used: vec![state::UsedEntry {
+                uuid: "2".to_string(),
+                title: "site.example".to_string(),
+            }],
+        };
+        assert_eq!(
+            build_items(&entries, &state),
+            [
+                "★ [USER] site.example bob",
+                "★ [PASS] site.example bob",
+                "  [USER] site.example alice",
+                "  [PASS] site.example alice",
+            ]
+        );
+    }
 }
