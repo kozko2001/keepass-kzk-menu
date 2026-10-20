@@ -15,7 +15,9 @@ impl State {
     pub fn load(config: &config::Config) -> Result<Self, Box<dyn std::error::Error>> {
         let path = config::data_dir().join("state");
         if !path.exists() {
-            return Ok(State { last_used: Vec::new() });
+            return Ok(State {
+                last_used: Vec::new(),
+            });
         }
 
         let contents = fs::read_to_string(&path)?;
@@ -35,11 +37,18 @@ impl State {
 
     pub fn record_use(&mut self, uuid: &str, title: &str, max: usize) {
         self.last_used.retain(|u| u.uuid != uuid);
-        self.last_used.insert(0, UsedEntry {
-            uuid: uuid.to_string(),
-            title: title.to_string(),
-        });
+        self.last_used.insert(
+            0,
+            UsedEntry {
+                uuid: uuid.to_string(),
+                title: title.to_string(),
+            },
+        );
         self.last_used.truncate(max);
+    }
+
+    pub fn forget_use(&mut self, uuid: &str) {
+        self.last_used.retain(|u| u.uuid != uuid);
     }
 
     pub fn save(&self) -> Result<(), Box<dyn std::error::Error>> {
